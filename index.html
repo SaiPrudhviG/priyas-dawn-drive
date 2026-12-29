@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Priya's Drive" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23050507'/%3E%3Ccircle cx='90' cy='78' r='40' fill='%23f5a623'/%3E%3Cpath d='M90 42 L90 60 M82 50 Q90 60 98 50' stroke='%23050507' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Crect x='24' y='108' width='132' height='50' rx='14' fill='%23111116' stroke='%23f5c46b' stroke-width='2'/%3E%3Ccircle cx='56' cy='133' r='7' fill='%23ffe4a3'/%3E%3Ccircle cx='124' cy='133' r='7' fill='%23ffe4a3'/%3E%3C/svg%3E" />
+  <title>Priya's Dawn Drive</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <!-- Full-screen game canvas -->
+    <canvas id="gameCanvas" aria-label="Priya's Dawn Drive Game"></canvas>
+
+    <!-- Subtle top vignette + HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-pill day-pill">
+          <span class="dot-gold"></span>
+          <span id="hudDay">DAY 1</span>
+        </div>
+
+        <div class="hud-stats">
+          <div class="hud-pill" title="Coins">
+            <span class="ico">◈</span>
+            <span id="hudCoins">0</span>
+          </div>
+          <div class="hud-pill" title="Peace">
+            <span class="ico ico-sun">☀</span>
+            <span id="hudPeace">80</span>
+          </div>
+          <button id="btnMute" class="icon-btn" type="button" aria-label="Toggle sound">♪</button>
+          <button id="btnMenu" class="icon-btn" type="button" aria-label="Open garage and diary">☰</button>
+        </div>
+      </div>
+
+      <!-- Guided daily objective strip -->
+      <div class="step-strip" aria-label="Daily progress">
+        <div class="step-chip" data-step="home">Home</div>
+        <div class="step-chip" data-step="drive-office">Cab</div>
+        <div class="step-chip" data-step="coffee">Coffee</div>
+        <div class="step-chip" data-step="work">Work</div>
+        <div class="step-chip" data-step="chat">Friends</div>
+        <div class="step-chip" data-step="drive-home">Return</div>
+      </div>
+
+      <!-- Live objective banner -->
+      <div id="objectiveBanner" class="objective-banner">
+        <span id="objectiveText">Walk to the pickup point &amp; board your black cab</span>
+      </div>
+
+      <!-- Drive progress bar (shown only during driving phases) -->
+      <div id="driveProgressWrap" class="drive-progress-wrap hidden">
+        <div class="drive-progress-meta">
+          <span id="driveRouteLabel">Home → Office</span>
+          <span id="driveLandmarkLabel">Passing Shiva Temple</span>
+        </div>
+        <div class="drive-progress-track">
+          <div id="driveProgressFill" class="drive-progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Floating toast notification (temple darshan, rebel star, coffee, etc.) -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Contextual bottom controls -->
+    <div id="controlsWalk" class="controls-walk hidden">
+      <div id="joystickBase" class="joystick-base" aria-hidden="true">
+        <div id="joystickKnob" class="joystick-knob"></div>
+      </div>
+      <div class="walk-hint">Drag to move · or tap anywhere</div>
+      <button id="btnAction" class="action-btn pulse" type="button">Board Cab</button>
+    </div>
+
+    <div id="controlsDrive" class="controls-drive hidden">
+      <button id="btnLeft" class="drive-btn" type="button" aria-label="Steer left">‹</button>
+      <button id="btnHorn" class="drive-btn drive-btn-mid" type="button" aria-label="Honk horn">HONK</button>
+      <button id="btnRight" class="drive-btn" type="button" aria-label="Steer right">›</button>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="titleScreen" class="overlay title-overlay">
+      <div class="title-card">
+        <div class="title-kicker">MATTE BLACK EDITION</div>
+        <h1 class="title-name">Priya's<br /><span>Dawn Drive</span></h1>
+        <p class="title-sub">
+          Peaceful sunrises, sleek black cabs, sacred Shiva temples, morning coffee,
+          office desk &amp; friends, and pure Rebel Star energy.
+        </p>
+
+        <div class="title-badges">
+          <span>Black Cars</span>
+          <span>Shiva Temples</span>
+          <span>Sunrises</span>
+          <span>Prabhas</span>
+        </div>
+
+        <button id="btnStart" class="primary-btn" type="button">Start Day 1</button>
+        <div class="title-secondary-row">
+          <button id="btnOpenGarageTitle" class="ghost-btn" type="button">Black Garage</button>
+          <button id="btnOpenTemplesTitle" class="ghost-btn" type="button">Temple Diary</button>
+        </div>
+        <p class="iphone-tip">Tip: On iPhone Safari, tap Share → Add to Home Screen for full-screen play.</p>
+      </div>
+    </section>
+
+    <!-- Coffee Mini-game Overlay -->
+    <section id="coffeeModal" class="overlay hidden">
+      <div class="glass-card">
+        <div class="card-kicker">OFFICE CAFÉ</div>
+        <h2 class="card-title">Brew Priya's Coffee</h2>
+        <p class="card-desc">Tap right when the golden crema hits the center zone!</p>
+
+        <div class="coffee-cup-viz">
+          <div class="steam s1"></div>
+          <div class="steam s2"></div>
+          <div class="steam s3"></div>
+          <div class="cup-body"></div>
+          <div class="cup-handle"></div>
+        </div>
+
+        <div class="brew-meter">
+          <div class="brew-sweet-spot"></div>
+          <div id="brewCursor" class="brew-cursor"></div>
+        </div>
+
+        <div class="brew-progress" id="brewRounds">Round 1 of 2</div>
+        <button id="btnBrewTap" class="primary-btn" type="button">Pour Perfect Shot</button>
+      </div>
+    </section>
+
+    <!-- Work Desk Mini-game Overlay -->
+    <section id="workModal" class="overlay hidden">
+      <div class="glass-card">
+        <div class="card-kicker">PRIYA'S DESK</div>
+        <h2 class="card-title">Deep Work Sprint</h2>
+        <p class="card-desc">Tap each glowing task card to finish today's work.</p>
+
+        <div class="work-bar-track">
+          <div id="workBarFill" class="work-bar-fill"></div>
+        </div>
+        <div id="workPercent" class="work-percent">0% complete</div>
+
+        <div id="workGrid" class="work-grid"></div>
+      </div>
+    </section>
+
+    <!-- Friends Chit-Chat Overlay -->
+    <section id="chatModal" class="overlay hidden">
+      <div class="glass-card chat-card">
+        <div class="card-kicker">OFFICE LOUNGE · CHIT-CHAT</div>
+        <div class="chat-header">
+          <div id="chatAvatar" class="chat-avatar">A</div>
+          <div>
+            <div id="chatSpeaker" class="chat-speaker">Ananya</div>
+            <div class="chat-role">Office Friend</div>
+          </div>
+        </div>
+
+        <p id="chatLine" class="chat-bubble"></p>
+        <div id="chatReplyBox" class="chat-reply hidden"></div>
+        <div id="chatChoices" class="chat-choices"></div>
+        <button id="btnChatDone" class="primary-btn hidden" type="button">Head Back Outside</button>
+      </div>
+    </section>
+
+    <!-- Day Complete Summary Overlay -->
+    <section id="summaryModal" class="overlay hidden">
+      <div class="glass-card summary-card">
+        <div class="card-kicker">SAFE AT HOME · TWILIGHT</div>
+        <h2 id="summaryTitle" class="card-title">Day 1 Complete</h2>
+        <p id="summaryTempleLine" class="card-desc temple-quote"></p>
+
+        <div class="summary-grid">
+          <div class="stat-box">
+            <span class="stat-label">Coins Earned</span>
+            <span id="sumCoins" class="stat-val">+0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Peace Level</span>
+            <span id="sumPeace" class="stat-val">100%</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Temple</span>
+            <span id="sumTemple" class="stat-val stat-small">Srisailam</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Streak</span>
+            <span id="sumStreak" class="stat-val">1 Day</span>
+          </div>
+        </div>
+
+        <button id="btnNextDay" class="primary-btn" type="button">Start Day 2 Sunrise</button>
+        <div class="title-secondary-row">
+          <button id="btnSummaryGarage" class="ghost-btn" type="button">Black Garage</button>
+          <button id="btnSummaryTemples" class="ghost-btn" type="button">Temple Diary</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Garage & Temple Diary Drawer/Modal -->
+    <section id="menuModal" class="overlay hidden">
+      <div class="glass-card drawer-card">
+        <div class="drawer-head">
+          <div class="drawer-tabs">
+            <button id="tabGarage" class="tab-btn active" type="button">Black Garage</button>
+            <button id="tabTemples" class="tab-btn" type="button">Shiva Temples</button>
+          </div>
+          <button id="btnCloseMenu" class="icon-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="drawer-balance">Balance: <strong id="menuCoins">0</strong> ◈</div>
+
+        <div id="garageList" class="card-list"></div>
+        <div id="templeList" class="card-list hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
